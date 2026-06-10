@@ -45,10 +45,11 @@ def assess_quality(frame: np.ndarray) -> dict:
         "passed": passed   # True/False
     }
 
-def bit_plane_enhance(frame: np.ndarray) -> np.ndarray: ## enhancement
-
-    mask = np.full_like(frame, 0xF0)  # 11110000 mask 4 bits
-    return cv2.bitwise_and(frame, mask)
+def bit_plane_enhance(frame: np.ndarray) -> np.ndarray:
+    """
+    Enhances the dynamic range of the frame non-destructively using min-max stretching.
+    """
+    return cv2.normalize(frame, None, 0, 255, cv2.NORM_MINMAX)
 
 def denoise_frame(frame: np.ndarray) -> np.ndarray: ## noise removal
     return cv2.GaussianBlur(frame, (3, 3), sigmaX=1.0) ## gaussian blur

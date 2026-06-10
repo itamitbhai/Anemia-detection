@@ -19,10 +19,12 @@ IQ_NOISE_MAX         = 6.0
 IQ_SHARPNESS_MAX     = 1.2
 
 # Directory Paths 
-DATASET_DIR   = os.path.join(BASE_DIR, "dataset")
-FRAMES_DIR    = os.path.join(DATASET_DIR, "frames")
-ROI_DIR       = os.path.join(DATASET_DIR, "roi")
+DATASET_DIR       = os.path.join(BASE_DIR, "dataset")
+FRAMES_DIR        = os.path.join(DATASET_DIR, "frames")
+ROI_DIR           = os.path.join(DATASET_DIR, "roi")
+INPUT_IMAGES_DIR  = os.path.join(DATASET_DIR, "input_images")
+OUTPUT_ROI_DIR    = os.path.join(DATASET_DIR, "output_roi")
 
 # Ensure required folders
-for folder in [DATASET_DIR, FRAMES_DIR, ROI_DIR]:
+for folder in [DATASET_DIR, FRAMES_DIR, ROI_DIR, INPUT_IMAGES_DIR, OUTPUT_ROI_DIR]:
     os.makedirs(folder, exist_ok=True)

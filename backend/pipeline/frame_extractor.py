@@ -10,7 +10,7 @@ def extract_frames(video_path: str, output_dir: str = None) -> list:
     if not cap.isOpened():
         raise IOError(f"Cannot open video: {video_path}")
 
-    ## calculate fps*sec
+    ## calculate fps*sec !
 
     fps = cap.get(cv2.CAP_PROP_FPS) or FRAME_RATE
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))

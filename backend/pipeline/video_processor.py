@@ -4,7 +4,7 @@ from pipeline.frame_extractor import extract_frames
 from pipeline.quality_assessor import enhance_frame
 from pipeline.registration import register_frames
 from pipeline.roi_cropper import select_roi_batch
-from pipeline.pcc_analyzer import compute_red_histogram, pearson_correlation, estimate_critical_points
+from pipeline.pcc_analyzer import compute_red_histogram, pearson_correlation, estimate_critical_points, extract_features
 from config import PRESSURE_START_SEC, PRESSURE_HOLD_SEC, FRAME_RATE
 from utils.logger import logger
 
@@ -16,7 +16,7 @@ def process_video_to_roi(video_path: str, output_roi_dir: str = None) -> dict:
     raw_frames = extract_frames(video_path)
     if not raw_frames:
         logger.error("No frames were extracted. Aborting pipeline.")
-        return {"rois": [], "pcc_list": [], "critical_points": []}
+        return {"rois": [], "pcc_list": [], "critical_points": [], "features": None}
 
     # ISO Quality Assessment & Enhancement
     logger.info("Performing quality checks and selective enhancements...")
@@ -55,6 +55,7 @@ def process_video_to_roi(video_path: str, output_roi_dir: str = None) -> dict:
         
     # Critical Point Estimation
     critical_points = []
+    features_dict = None
     if pcc_list:
         fps_actual = float(FRAME_RATE)
         logger.info("Performing purely signal-driven critical point estimation...")
@@ -63,10 +64,20 @@ def process_video_to_roi(video_path: str, output_roi_dir: str = None) -> dict:
             fps=fps_actual
         )
         critical_points = [points_dict["P1"], points_dict["P2"], points_dict["P3"], points_dict["P4"]]
+        
+        # Feature Extraction
+        logger.info("Extracting the 98 features as per Section 3.4.1...")
+        features_dict = extract_features(
+            rois=rois,
+            pcc_list=pcc_list,
+            critical_points=critical_points,
+            fps=fps_actual
+        )
 
     logger.info("Pipeline executed successfully!")
     return {
         "rois": rois,
         "pcc_list": pcc_list,
-        "critical_points": critical_points
+        "critical_points": critical_points,
+        "features": features_dict
     }

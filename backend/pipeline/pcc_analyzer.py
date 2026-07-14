@@ -23,10 +23,23 @@ def compute_red_histogram(roi):
 
 
 def pearson_correlation(hist1, hist2):
-    # Calculate Pearson Correlation Coefficient (PCC) between two normalized histograms
-    if np.std(hist1) == 0 or np.std(hist2) == 0:
+    # Calculate Pearson Correlation Coefficient (PCC) between two normalized histograms.
+    # This manually implements the standard Pearson Correlation formula:
+    # Corr(HR, HC) = sum((HR - mean(HR)) * (HC - mean(HC))) / sqrt(sum((HR - mean(HR))^2) * sum((HC - mean(HC))^2))
+    # This corrects the printing typo in the paper's Algorithm 2 step 5 (which omitted the second summation sign in the denominator).
+    h1_mean = np.mean(hist1)
+    h2_mean = np.mean(hist2)
+    
+    diff1 = hist1 - h1_mean
+    diff2 = hist2 - h2_mean
+    
+    numerator = np.sum(diff1 * diff2)
+    denominator = np.sqrt(np.sum(diff1 ** 2) * np.sum(diff2 ** 2))
+    
+    if denominator == 0.0:
         return 0.0
-    corr = np.corrcoef(hist1, hist2)[0, 1]
+        
+    corr = numerator / denominator
     if np.isnan(corr):
         return 0.0
     return float(corr)
@@ -87,21 +100,22 @@ def estimate_critical_points(
     # ==================================================
     # Significant peaks detection in gradient
     # ==================================================
-    prominence = 0.03 * np.max(np.abs(smooth_grad)) if np.max(np.abs(smooth_grad)) > 0 else 0.01
-
-    maxima, _ = find_peaks(smooth_grad, prominence=prominence)
-    minima, _ = find_peaks(-smooth_grad, prominence=prominence)
+    # Per the paper's Algorithm 3, P1..P4 are simply the 1st/1st/2nd/2nd
+    # local extrema of the gradient -- prominence is not filtered against
+    # the *global* peak. The deox-stop / reox-start transitions (P2 / P3,
+    # i.e. entering/leaving the pressure-hold plateau) are legitimately
+    # much smaller in magnitude than the deox-start / reox-stop transitions
+    # (P1 / P4, the steepest slope points). A prominence threshold tied to
+    # the global max (e.g. 3% of it) silently discards P2/P3 whenever they
+    # are weaker than that, which collapses all four points onto the tail
+    # of the signal. `distance` still merges same-transition noise ripples
+    # without needing to compare against the dominant peak's amplitude.
+    min_distance = max(3, window_len // 3)
+    maxima, _ = find_peaks(smooth_grad, distance=min_distance)
+    minima, _ = find_peaks(-smooth_grad, distance=min_distance)
 
     maxima = list(maxima)
     minima = list(minima)
-
-    # Fallback to any peaks if prominence is too high/low
-    if not minima:
-        minima, _ = find_peaks(-smooth_grad)
-        minima = list(minima)
-    if not maxima:
-        maxima, _ = find_peaks(smooth_grad)
-        maxima = list(maxima)
 
     # Hard numpy fallback for local extrema
     if not minima:
@@ -216,35 +230,8 @@ def estimate_critical_points(
 
 
 def extract_features(rois, pcc_list, critical_points, fps=30, age=30.0, gender=1):
-    """
-    Extracts the 98 features defined in Section 3.4.1 of the paper:
-    - 6 timing & slope features (Deox time, Reox time, Time ratio, Deox slope, Reox slope, Slope ratio)
-    - 10 features for FR1 (mean red intensities of first 10 frames)
-    - 80 features for FR2-FR5 (10 backward and 10 forward frames' mean red intensities from P1, P2, P3, P4)
-    - 2 demographic features (Age, Gender)
-    
-    Parameters:
-    -----------
-    rois : list of np.ndarray
-        List of ROI frames (BGR format).
-    pcc_list : list of float
-        List of Pearson Correlation Coefficients computed for each frame.
-    critical_points : dict or list or tuple
-        The 4 critical points. Can be a dict like {"P1": p1, ...} or list/tuple of length 4.
-    fps : float, optional
-        Frame rate of the video. Default is 30.
-    age : float, optional
-        Age of the subject. Default is 30.0.
-    gender : int, optional
-        Gender of the subject (0 for male, 1 for female). Default is 1.
-        
-    Returns:
-    --------
-    dict:
-        A dictionary containing:
-        - "features": dict of named feature lists/values.
-        - "feature_vector": flat 1D numpy array of size 98.
-    """
+
+
     # 1. Parse critical points
     if isinstance(critical_points, dict):
         P1 = int(critical_points["P1"])

@@ -8,7 +8,7 @@ from pipeline.pcc_analyzer import compute_red_histogram, pearson_correlation, es
 from config import PRESSURE_START_SEC, PRESSURE_HOLD_SEC, FRAME_RATE
 from utils.logger import logger
 
-def process_video_to_roi(video_path: str, output_roi_dir: str = None) -> dict:
+def process_video_to_roi(video_path: str, output_roi_dir: str = None, age: float = 30.0, gender: int = 1) -> dict:
 
     logger.info("Initializing nail pallor analysis pipeline...")
 
@@ -71,7 +71,9 @@ def process_video_to_roi(video_path: str, output_roi_dir: str = None) -> dict:
             rois=rois,
             pcc_list=pcc_list,
             critical_points=critical_points,
-            fps=fps_actual
+            fps=fps_actual,
+            age=age,
+            gender=gender
         )
 
     logger.info("Pipeline executed successfully!")
